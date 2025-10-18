@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patient Queue - Desktop View</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #1a1a2e;
+      color: white;
+      overflow: hidden;
+    }
+
+    .container {
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      background: #16213e;
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #0f3460;
+    }
+
+    .title {
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+    }
+
+    .search-box input {
+      padding: 8px 15px;
+      border: none;
+      border-radius: 5px;
+      background: #0f3460;
+      color: white;
+      font-size: 14px;
+      width: 250px;
+    }
+
+    .search-box input::placeholder {
+      color: #aaa;
+    }
+
+    .search-box button {
+      padding: 8px 20px;
+      background: #e94560;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.3s;
+    }
+
+    .search-box button:hover {
+      background: #c23652;
+    }
+
+    /* Scrollable patient queue container */
+    .queue-container {
+      flex: 1;
+      display: flex;
+      gap: 15px;
+      padding: 10px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-behavior: smooth;
+      background: #1a1a2e;
+    }
+
+    .queue-container::-webkit-scrollbar {
+      height: 10px;
+    }
+
+    .queue-container::-webkit-scrollbar-thumb {
+      background-color: #0f3460;
+      border-radius: 5px;
+    }
+
+    .queue-container::-webkit-scrollbar-thumb:hover {
+      background-color: #e94560;
+    }
+
+    /* Fixed-size patient card */
+    .patient-card {
+      flex-shrink: 0;
+      width: 18.5%; /* 5 cards fit across screen (≈100/5 - gap adjustment) */
+      min-width: 260px; /* fallback for smaller screens */
+      height: 100%;
+      background: #16213e;
+      border-radius: 10px;
+      padding: 8px 12px;
+      border: 2px solid #0f3460;
+      position: relative;
+      transition: transform 0.2s, border-color 0.2s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .patient-card:hover {
+      transform: translateY(-3px);
+      border-color: #e94560;
+    }
+
+    .patient-card.highlight {
+      border-color: #ffd700;
+      box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+    }
+
+    .remove-btn {
+      position: absolute;
+      top: 5px;
+      right: 8px;
+      background: #e94560;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.3s;
+    }
+
+    .remove-btn:hover {
+      background: #c23652;
+    }
+
+    .patient-name {
+      font-size: 15px;
+      font-weight: bold;
+      color: #e94560;
+      margin-bottom: 3px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding-right: 25px;
+    }
+
+    .patient-info-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      column-gap: 8px;
+      row-gap: 2px;
+      font-size: 11px;
+    }
+
+    .patient-info-item {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .info-label {
+      color: #aaa;
+      font-size: 10px;
+    }
+
+    .info-value {
+      color: #fff;
+      font-weight: 500;
+    }
+
+    .bmi-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid #0f3460;
+      margin-top: 3px;
+      padding-top: 3px;
+      font-size: 11px;
+    }
+
+    .class-badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-size: 9px;
+      font-weight: bold;
+      margin-left: 4px;
+    }
+
+    .class-healthy { background: #4caf50; color: white; }
+    .class-underweight { background: #2196f3; color: white; }
+    .class-overweight { background: #ff9800; color: white; }
+    .class-obese { background: #f44336; color: white; }
+    .class-nodata { background: #757575; color: white; }
+
+    .empty-message {
+      width: 100%;
+      text-align: center;
+      padding: 30px;
+      color: #aaa;
+      font-size: 16px;
+    }
+
+    .queue-count {
+      font-size: 14px;
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <div class="title">Patient Queue Management</div>
+        <div class="queue-count">Queue Size: <span id="queueCount">0</span></div>
+      </div>
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search by patient name...">
+        <button onclick="searchPatient()">Search</button>
+        <button onclick="clearSearch()">Clear</button>
+      </div>
+    </div>
+
+    <div class="queue-container" id="queueContainer">
+      <div class="empty-message">No patients in queue</div>
+    </div>
+  </div>
+
+  <script>
+    let currentQueue = [];
+    let searchMode = false;
+
+    function getClassStyle(className) {
+      const classMap = {
+        'Healthy': 'class-healthy',
+        'Underweight': 'class-underweight',
+        'Overweight': 'class-overweight',
+        'Obese': 'class-obese',
+        'No Data': 'class-nodata'
+      };
+      return classMap[className] || 'class-nodata';
+    }
+
+    function renderQueue(patients, highlight = false) {
+      const container = document.getElementById('queueContainer');
+      document.getElementById('queueCount').textContent = currentQueue.length;
+
+      if (patients.length === 0) {
+        container.innerHTML = '<div class="empty-message">No patients in queue</div>';
+        return;
+      }
+
+      container.innerHTML = patients.map(patient => `
+        <div class="patient-card ${highlight ? 'highlight' : ''}" data-id="${patient.id}">
+          <button class="remove-btn" onclick="removePatient(${patient.id})">×</button>
+          <div class="patient-name">${patient.name}</div>
+
+          <div class="patient-info-grid">
+            <div class="patient-info-item"><span class="info-label">Age</span><span class="info-value">${patient.age}</span></div>
+            <div class="patient-info-item"><span class="info-label">Phone</span><span class="info-value">${patient.phoneNumber || 'N/A'}</span></div>
+            <div class="patient-info-item"><span class="info-label">Weight</span><span class="info-value">${patient.weight}kg</span></div>
+            <div class="patient-info-item"><span class="info-label">Height</span><span class="info-value">${patient.height}m</span></div>
+            <div class="patient-info-item"><span class="info-label">Pulse</span><span class="info-value">${patient.pulse}</span></div>
+            <div class="patient-info-item"><span class="info-label">O₂</span><span class="info-value">${patient.oxygen}</span></div>
+            <div class="patient-info-item"><span class="info-label">BP</span><span class="info-value">${patient.systolicBP}/${patient.diastolicBP}</span></div>
+            <div class="patient-info-item"><span class="info-label">Sugar</span><span class="info-value">${patient.bloodSugar}</span></div>
+          </div>
+
+          <div class="bmi-section">
+            <div><span class="info-label">BMI:</span><span class="info-value">${patient.bmi}</span></div>
+            <div>
+              <span class="class-badge ${getClassStyle(patient.class)}">${patient.class}</span>
+              ${patient.isNew 
+                ? '<span class="class-badge" style="background:#2196f3;">NEW</span>' 
+                : '<span class="class-badge" style="background:#ff9800;">UPDATE</span>'}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function fetchQueue() {
+      try {
+        const response = await fetch('/api/queue');
+        currentQueue = await response.json();
+        if (!searchMode) renderQueue(currentQueue);
+      } catch (error) {
+        console.error('Error fetching queue:', error);
+      }
+    }
+
+    async function removePatient(id) {
+      try {
+        const response = await fetch(`/api/queue/${id}`, { method: 'DELETE' });
+        const result = await response.json();
+        if (result.success) {
+          currentQueue = result.queue;
+          if (searchMode) clearSearch();
+          else renderQueue(currentQueue);
+        }
+      } catch (error) {
+        console.error('Error removing patient:', error);
+      }
+    }
+
+    async function searchPatient() {
+      const searchTerm = document.getElementById('searchInput').value.trim();
+      if (!searchTerm) return alert('Please enter a patient name');
+      try {
+        const response = await fetch(`/api/search?name=${encodeURIComponent(searchTerm)}`);
+        const results = await response.json();
+        searchMode = true;
+        renderQueue(results, true);
+        if (results.length > 0) {
+          setTimeout(() => {
+            const firstCard = document.querySelector('.patient-card');
+            if (firstCard) firstCard.scrollIntoView({ behavior: 'smooth', inline: 'start' });
+          }, 100);
+        }
+      } catch (error) {
+        console.error('Error searching:', error);
+      }
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      searchMode = false;
+      renderQueue(currentQueue);
+    }
+
+    fetchQueue();
+    setInterval(fetchQueue, 2000);
+
+    document.getElementById('searchInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') searchPatient();
+    });
+  </script>
+</body>
+</html>

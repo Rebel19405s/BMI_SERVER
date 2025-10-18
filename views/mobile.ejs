@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patient Information Form</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    .container {
+      max-width: 500px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 15px;
+      padding: 30px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+    
+    h1 {
+      text-align: center;
+      color: #667eea;
+      margin-bottom: 30px;
+      font-size: 24px;
+    }
+    
+    .form-group {
+      margin-bottom: 20px;
+    }
+    
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #333;
+      font-weight: 500;
+      font-size: 14px;
+    }
+    
+    input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 16px;
+      transition: border-color 0.3s;
+    }
+    
+    input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    
+    button {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    
+    button:hover {
+      transform: translateY(-2px);
+    }
+    
+    button:active {
+      transform: translateY(0);
+    }
+    
+    .success-message {
+      display: none;
+      background: #4caf50;
+      color: white;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    
+    .success-message.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Patient Information Form</h1>
+    <div class="success-message" id="successMessage">
+      Patient data submitted successfully!
+    </div>
+    
+    <!-- Patient Lookup Section -->
+    <div id="lookupSection">
+      <div class="form-group">
+        <label for="lookupName">Name</label>
+        <input type="text" id="lookupName" name="lookupName" required>
+      </div>
+      
+      <div class="form-group">
+        <label for="lookupPhone">Phone Number</label>
+        <input type="tel" id="lookupPhone" name="lookupPhone" required>
+      </div>
+      
+      <button type="button" onclick="checkPatient()">Check Patient</button>
+    </div>
+    
+    <!-- Patient Form Section (Hidden Initially) -->
+    <form id="patientForm" style="display: none;">
+      <input type="hidden" id="isNew" name="isNew" value="true">
+      
+      <div class="form-group">
+        <label for="name">Name</label>
+        <input type="text" id="name" name="name" readonly>
+      </div>
+      
+      <div class="form-group">
+        <label for="phoneNumber">Phone Number</label>
+        <input type="tel" id="phoneNumber" name="phoneNumber" readonly>
+      </div>
+      
+      <div class="form-group">
+        <label for="age">Age (Years)</label>
+        <input type="number" id="age" name="age" step="any">
+      </div>
+      
+      <div class="form-group">
+        <label for="weight">Weight (Kg)</label>
+        <input type="number" id="weight" name="weight" step="any">
+      </div>
+      
+      <div class="form-group">
+        <label for="height">Height (m)</label>
+        <input type="number" id="height" name="height" step="any">
+      </div>
+      
+      <div class="form-group">
+        <label for="pulse">Pulse (bpm)</label>
+        <input type="number" id="pulse" name="pulse" step="any">
+      </div>
+      
+      <div class="form-group">
+        <label for="oxygen">Oxygen (O2)</label>
+        <input type="number" id="oxygen" name="oxygen" step="any">
+      </div>
+      
+      <div class="form-group">
+        <label for="systolicBP">Systolic BP (mm/Hg)</label>
+        <input type="number" id="systolicBP" name="systolicBP" step="any">
+      </div>
+      
+      <div class="form-group">
+        <label for="diastolicBP">Diastolic BP (mm/Hg)</label>
+        <input type="number" id="diastolicBP" name="diastolicBP" step="any">
+      </div>
+      
+      <div class="form-group">
+        <label for="bloodSugar">Blood Sugar (mg/dL)</label>
+        <input type="number" id="bloodSugar" name="bloodSugar" step="any">
+      </div>
+      
+      <button type="submit">Submit</button>
+      <button type="button" onclick="resetForm()" style="margin-top: 10px; background: linear-gradient(135deg, #757575 0%, #616161 100%);">Back</button>
+    </form>
+  </div>
+  
+  <script>
+    async function checkPatient() {
+      const name = document.getElementById('lookupName').value.trim();
+      const phoneNumber = document.getElementById('lookupPhone').value.trim();
+      
+      if (!name || !phoneNumber) {
+        alert('Please enter both name and phone number');
+        return;
+      }
+      
+      try {
+        const response = await fetch('/api/check-patient', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ name, phoneNumber })
+        });
+        
+        const result = await response.json();
+        
+        // Show the form
+        document.getElementById('lookupSection').style.display = 'none';
+        document.getElementById('patientForm').style.display = 'block';
+        
+        // Set name and phone number
+        document.getElementById('name').value = name;
+        document.getElementById('phoneNumber').value = phoneNumber;
+        
+        if (result.exists) {
+          // Patient exists - autofill the form
+          document.getElementById('isNew').value = 'false';
+          document.getElementById('age').value = result.patient.age || '';
+          document.getElementById('weight').value = result.patient.weight || '';
+          document.getElementById('height').value = result.patient.height || '';
+          document.getElementById('pulse').value = result.patient.pulse || '';
+          document.getElementById('oxygen').value = result.patient.oxygen || '';
+          document.getElementById('systolicBP').value = result.patient.systolicBP || '';
+          document.getElementById('diastolicBP').value = result.patient.diastolicBP || '';
+          document.getElementById('bloodSugar').value = result.patient.bloodSugar || '';
+        } else {
+          // New patient - clear all fields
+          document.getElementById('isNew').value = 'true';
+          document.getElementById('age').value = '';
+          document.getElementById('weight').value = '';
+          document.getElementById('height').value = '';
+          document.getElementById('pulse').value = '';
+          document.getElementById('oxygen').value = '';
+          document.getElementById('systolicBP').value = '';
+          document.getElementById('diastolicBP').value = '';
+          document.getElementById('bloodSugar').value = '';
+        }
+      } catch (error) {
+        console.error('Error checking patient:', error);
+        alert('Error checking patient data');
+      }
+    }
+    
+    function resetForm() {
+      document.getElementById('lookupSection').style.display = 'block';
+      document.getElementById('patientForm').style.display = 'none';
+      document.getElementById('lookupName').value = '';
+      document.getElementById('lookupPhone').value = '';
+    }
+    
+    document.getElementById('patientForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const formData = new FormData(e.target);
+      const data = Object.fromEntries(formData.entries());
+      
+      // Convert isNew string to boolean
+      data.isNew = data.isNew === 'true';
+      
+      try {
+        const response = await fetch('/api/patient', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+          document.getElementById('successMessage').classList.add('show');
+          
+          setTimeout(() => {
+            document.getElementById('successMessage').classList.remove('show');
+            resetForm();
+          }, 3000);
+        }
+      } catch (error) {
+        console.error('Error submitting form:', error);
+        alert('Error submitting patient data');
+      }
+    });
+  </script>
+</body>
+</html>
