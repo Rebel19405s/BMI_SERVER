@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Patient Queue - Desktop View</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:Arial,Helvetica,sans-serif;background:#0a0e27;color:#fff;overflow:hidden}
+    .container{width:100%;height:100vh;display:flex;flex-direction:column}
+    .header{background:#1a1f3a;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #2d3561}
+    .title{font-size:18px;font-weight:700;color:#64b5f6}
+    .search-box{display:flex;gap:10px}
+    .search-box input{padding:8px 15px;border:none;border-radius:5px;background:#2d3561;color:#fff;font-size:14px;width:250px}
+    .search-box input::placeholder{color:#aaa}
+    .search-box button{padding:8px 16px;background:#42a5f5;color:#fff;border:none;border-radius:5px;cursor:pointer;font-weight:700}
+    .queue-container{flex:1;display:flex;gap:15px;padding:10px;overflow-x:auto;overflow-y:hidden;background:#0a0e27;scroll-behavior:smooth}
+    .patient-card{flex-shrink:0;width:25%;min-width:260px;height:100%;background:#1a1f3a;border-radius:10px;padding:8px 12px;border:2px solid #2d3561;position:relative;display:flex;flex-direction:column}
+    .remove-btn{position:absolute;top:8px;right:8px;background:#ef5350;border:none;border-radius:50%;width:22px;height:22px;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+    .patient-name{font-size:15px;font-weight:700;color:#42a5f5;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:30px}
+    .patient-info-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:11px;margin-bottom:6px}
+    .info-label{color:#90a4ae;font-size:10px}
+    .info-value{color:#fff;font-weight:500}
+    .bmi-section{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #2d3561;padding-top:6px;font-size:11px}
+    .class-badge{display:inline-block;padding:2px 6px;border-radius:10px;font-size:9px;font-weight:700;margin-left:6px}
+    .class-healthy{background:#66bb6a;color:#fff}
+    .class-underweight{background:#42a5f5;color:#fff}
+    .class-overweight{background:#ffa726;color:#fff}
+    .class-obese{background:#ef5350;color:#fff}
+    .class-nodata{background:#78909c;color:#fff}
+
+    /* dropdown/history */
+    .history-toggle{margin-top:8px;background:#2d3561;border-radius:6px;padding:6px;text-align:center;cursor:pointer;color:#64b5f6;font-size:12px}
+    .history-container{max-height:0;overflow:hidden;transition:max-height .25s ease-out;margin-top:6px}
+    .history-container.expanded{max-height:240px;overflow-y:auto;padding-right:6px}
+    .history-entry{background:#0d1128;border-radius:6px;padding:8px;margin-bottom:6px;display:flex;flex-direction:column;border-left:3px solid #42a5f5;font-size:12px}
+    .history-row{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px}
+    .history-date{text-align:center;padding-top:6px;border-top:1px solid #2d3561;color:#64b5f6;font-size:11px}
+    .empty-message{width:100%;text-align:center;padding:30px;color:#90a4ae;font-size:16px}
+    .queue-count{font-size:14px;color:#90a4ae}
+    .history-container {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height .25s ease-out;
+  margin-top: 6px;
+  border-radius: 8px;
+}
+
+.history-container.expanded {
+  max-height: 240px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0;
+  background: #0d1128;
+  border: 1px solid #2d3561;
+}
+
+/* Table Styling */
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 12px;
+  background: #0d1128;
+  color: #fff;
+}
+
+.history-table th, .history-table td {
+  border-bottom: 1px solid #2d3561;
+  padding: 6px 4px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-table th {
+  background-color: #1a1f3a;
+  color: #64b5f6;
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.history-table tr:nth-child(even) {
+  background-color: #111633;
+}
+
+.history-table tr:hover {
+  background-color: #1e2450;
+}
+
+/* Scrollbar adjustments */
+.history-container.expanded::-webkit-scrollbar {
+  width: 6px;
+}
+
+.history-container.expanded::-webkit-scrollbar-thumb {
+  background: #2d3561;
+  border-radius: 4px;
+}
+
+.history-container.expanded::-webkit-scrollbar-track {
+  background: transparent;
+}
+.history-table td.class-Healthy { color: #66bb6a; font-weight: 600; }
+.history-table td.class-Underweight { color: #42a5f5; font-weight: 600; }
+.history-table td.class-Overweight { color: #ffa726; font-weight: 600; }
+.history-table td.class-Obese { color: #ef5350; font-weight: 600; }
+.history-table td.class-NoData { color: #78909c; font-weight: 600; }
+
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <div class="title">Patient Queue Management</div>
+        <div class="queue-count">Queue Size: <span id="queueCount">0</span></div>
+      </div>
+      <div class="search-box">
+        <input id="searchInput" placeholder="Search by patient name..." />
+        <button onclick="searchPatient()">Search</button>
+        <button onclick="clearSearch()">Clear</button>
+      </div>
+    </div>
+
+    <div id="queueContainer" class="queue-container">
+      <div class="empty-message">No patients in queue</div>
+    </div>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+
+    socket.on('connect', () => {
+      console.log('Connected to Socket.IO:', socket.id);
+    });
+
+    socket.on('queueUpdate', updatedQueue => {
+      console.log('Queue updated from server:', updatedQueue);
+      currentQueue = updatedQueue;
+      renderQueue(currentQueue);
+    });
+
+    socket.on('disconnect', () => {
+      console.log('Disconnected from server');
+    });
+    let currentQueue = [];
+    let searchMode = false;
+
+    function getClassStyle(className) {
+      return {
+        'Healthy': 'class-healthy',
+        'Underweight': 'class-underweight',
+        'Overweight': 'class-overweight',
+        'Obese': 'class-obese',
+        'No Data': 'class-nodata'
+      }[className] || 'class-nodata';
+    }
+
+    function formatDate(dateString) {
+      if (!dateString) return '';
+      const date = new Date(dateString);
+      const day = String(date.getDate()).padStart(2, '0');
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const year = String(date.getFullYear()).slice(-2);
+      return `${day}/${month}/${year}`;
+    }
+
+
+    function toggleHistory(cardId) {
+      const card = document.querySelector(`[data-id="${cardId}"]`);
+      if (!card) return;
+      const container = card.querySelector('.history-container');
+      const toggle = card.querySelector('.history-toggle');
+      if (container) {
+        container.classList.toggle('expanded');
+        toggle.classList.toggle('expanded');
+      }
+    }
+
+    // Render queue: each patient must have chart array; show first entry on card, dropdown shows previous visits (only fields requested)
+    function renderQueue(patients, highlight = false) {
+      const container = document.getElementById('queueContainer');
+      document.getElementById('queueCount').textContent = patients.length;
+
+      if (!patients || patients.length === 0) {
+        container.innerHTML = '<div class="empty-message">No patients in queue</div>';
+        return;
+      }
+
+      container.innerHTML = patients.map(patient => {
+        const currentEntry = Array.isArray(patient.chart) && patient.chart.length > 0 ? patient.chart[0] : {};
+        const previousEntries = Array.isArray(patient.chart) ? patient.chart.slice(1) : [];
+
+        // ensure safe display values
+        const temp = currentEntry.temperature ?? '';
+        const weight = currentEntry.weight ?? '';
+        const height = currentEntry.height ?? '';
+        const pulse = currentEntry.pulse ?? '';
+        const oxygen = currentEntry.oxygen ?? '';
+        const systolic = currentEntry.systolicBP ?? '';
+        const diastolic = currentEntry.diastolicBP ?? '';
+        const sugar = currentEntry.bloodSugar ?? '';
+        const bmi = currentEntry.bmi ?? '';
+        const cls = currentEntry.class ?? 'No Data';
+
+        const badge = getClassStyle(cls);
+
+        return `
+          <div class="patient-card ${highlight ? 'highlight' : ''}" data-id="${patient.id}">
+            <button class="remove-btn" onclick="removePatient('${patient.id}')">×</button>
+            <div class="patient-name">${escapeHtml(patient.name)}</div>
+
+            <div class="patient-info-grid">
+              <div><div class="info-label">Age</div><div class="info-value">${patient.age ?? ''}</div></div>
+              <div><div class="info-label">Fever</div><div class="info-value">${temp}</div></div>
+              <div><div class="info-label">Weight</div><div class="info-value">${weight}kg</div></div>
+              <div><div class="info-label">Height</div><div class="info-value">${height}m</div></div>
+              <div><div class="info-label">Pulse</div><div class="info-value">${pulse}</div></div>
+              <div><div class="info-label">O₂</div><div class="info-value">${oxygen}</div></div>
+              <div><div class="info-label">BP</div><div class="info-value">${systolic}/${diastolic}</div></div>
+              <div><div class="info-label">Sugar</div><div class="info-value">${sugar}</div></div>
+            </div>
+
+            <div class="bmi-section">
+              <div><div class="info-label">BMI:</div><div class="info-value">${bmi}</div></div>
+              <div>
+                <span class="class-badge ${badge}">${cls}</span>
+                ${patient.isNew ? '<span class="class-badge" style="background:#42a5f5">NEW</span>' : '<span class="class-badge" style="background:#ffa726">UPDATE</span>'}
+              </div>
+            </div>
+
+            ${previousEntries.length > 0 ? `
+              <div class="history-toggle" onclick="toggleHistory('${patient.id}')">
+                Previous Visits (${previousEntries.length}) <span style="margin-left:8px">▼</span>
+              </div>
+              <div class="history-container">
+                <table class="history-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Ht</th>
+                      <th>W(kg)</th>
+                      <th>Cls</th>
+                      <th>BP</th>
+                      <th>BSL</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                  ${previousEntries.map(entry => `
+                      <tr>
+                        <td>${formatDate(entry.lastVisited)}</td>
+                        <td>${entry.height ?? ''}</td>
+                        <td>${entry.weight ?? ''}</td>
+                        <td class="class-${entry.class ?? 'NoData'}">${entry.class ?? ''}</td>  <!-- ✅ Color-coded cell -->
+                        <td>${entry.systolicBP ?? ''}/${entry.diastolicBP ?? ''}</td>
+                        <td>${entry.bloodSugar ?? ''}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+
+                </table>
+
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Simple escape for HTML injection safety in template strings
+    function escapeHtml(text) {
+      if (text === null || text === undefined) return '';
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    async function fetchQueue() {
+      try {
+        const response = await fetch('/api/queue');
+        currentQueue = await response.json();
+        if (!searchMode) renderQueue(currentQueue);
+      } catch (err) {
+        console.error('Error fetching queue:', err);
+      }
+    }
+
+    // remove triggers DB update on server and then removes from in-memory queue
+    async function removePatient(id) {
+      try {
+        const response = await fetch(`/api/queue/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        const result = await response.json();
+        if (result.success) {
+          currentQueue = result.queue;
+          if (searchMode) clearSearch();
+          else renderQueue(currentQueue);
+        } else {
+          alert('Failed to remove patient');
+        }
+      } catch (err) {
+        console.error('Error removing patient:', err);
+        alert('Error removing patient');
+      }
+    }
+
+    async function searchPatient() {
+      const searchTerm = document.getElementById('searchInput').value.trim();
+      if (!searchTerm) return alert('Please enter a patient name');
+      try {
+        const response = await fetch(`/api/search?name=${encodeURIComponent(searchTerm)}`);
+        const results = await response.json();
+        searchMode = true;
+        renderQueue(results, true);
+        if (results.length > 0) {
+          setTimeout(() => {
+            const firstCard = document.querySelector('.patient-card');
+            if (firstCard) firstCard.scrollIntoView({ behavior: 'smooth', inline: 'start' });
+          }, 120);
+        }
+      } catch (err) {
+        console.error('Error searching:', err);
+      }
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      searchMode = false;
+      renderQueue(currentQueue);
+    }
+
+    // initial fetch and periodic refresh for real-time-ish updates
+    fetchQueue();
+    // setInterval(fetchQueue, 2000);
+
+    document.getElementById('searchInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') searchPatient();
+    });
+  </script>
+</body>
+</html>

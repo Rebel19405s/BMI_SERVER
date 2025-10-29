@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Patient Information Form</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      background: #fff;
+      width: 100%;
+      max-width: 600px;
+      border-radius: 15px;
+      padding: 30px 35px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    h1 {
+      text-align: center;
+      color: #667eea;
+      margin-bottom: 25px;
+      font-size: 24px;
+    }
+
+    .success-message {
+      display: none;
+      background: #4caf50;
+      color: #fff;
+      padding: 10px;
+      border-radius: 8px;
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    .success-message.show {
+      display: block;
+      animation: slideDown 0.25s ease-out;
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    label {
+      flex: 0 0 40%;
+      color: #333;
+      font-weight: 500;
+      font-size: 14px;
+    }
+
+    .input-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      position: relative;
+    }
+
+    input[type="text"],
+    input[type="tel"],
+    input[type="number"] {
+      flex: 1;
+      padding: 10px 38px 10px 10px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 15px;
+      transition: border-color 0.2s;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    input[readonly] {
+      background: #f5f5f5;
+      cursor: not-allowed;
+    }
+
+    .clear-btn {
+      background: #e0e0e0;
+      border: none;
+      border-radius: 50%;
+      width: 100%;
+      height: 100%;
+      font-size: 16px;
+      color: #333;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    
+    .clear-btn:hover { background: #d0d0d0; }
+
+    button[type="submit"], 
+    button[type="button"] {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      margin-top: 8px;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .clear-btn.show { display: flex;margin-top: 0px;}
+    button[type="submit"]:hover,
+    button[type="button"]:hover {
+      transform: scale(1.02);
+    }
+
+    .back-btn {
+      background: linear-gradient(135deg, #757575 0%, #616161 100%) !important;
+    }
+
+    @media (max-width: 500px) {
+      .form-group {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      label { flex: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Patient Information Form</h1>
+    <div id="successMessage" class="success-message">Patient data submitted successfully!</div>
+
+    <!-- Lookup Section -->
+    <div id="lookupSection">
+      <div class="form-group">
+        <label for="lookupName">Name</label>
+        <div class="input-wrapper">
+          <input type="text" id="lookupName" name="lookupName" required />
+          <button type="button" class="clear-btn" onclick="clearInput('lookupName')">×</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="lookupPhone">Phone Number</label>
+        <div class="input-wrapper">
+          <input type="tel" id="lookupPhone" name="lookupPhone" required />
+          <button type="button" class="clear-btn" onclick="clearInput('lookupPhone')">×</button>
+        </div>
+      </div>
+
+      <button type="button" onclick="checkPatient()">Check Patient</button>
+    </div>
+
+    <!-- Patient Form -->
+    <form id="patientForm" style="display:none;">
+      <input type="hidden" id="isNew" name="isNew" value="true" />
+      <input type="hidden" id="patientId" name="patientId" />
+
+      <!-- Example field line -->
+      <div class="form-group">
+        <label for="name">Name</label>
+        <div class="input-wrapper">
+          <input type="text" id="name" name="name" readonly />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="phoneNumber">Phone Number</label>
+        <div class="input-wrapper">
+          <input type="tel" id="phoneNumber" name="phoneNumber" readonly />
+        </div>
+      </div>
+
+      <!-- Rest of the fields (all same layout) -->
+      <div class="form-group"><label for="age">Age (Years)</label>
+        <div class="input-wrapper"><input type="number" id="age" step="any"><button type="button" class="clear-btn" onclick="clearInput('age')">×</button></div>
+      </div>
+
+      <div class="form-group"><label for="weight">Weight (Kg)</label>
+        <div class="input-wrapper"><input type="number" id="weight" step="any"><button type="button" class="clear-btn" onclick="clearInput('weight')">×</button></div>
+      </div>
+
+      <div class="form-group"><label for="height">Height (m)</label>
+        <div class="input-wrapper"><input type="number" id="height" step="any"><button type="button" class="clear-btn" onclick="clearInput('height')">×</button></div>
+      </div>
+
+      <div class="form-group"><label for="pulse">Pulse (bpm)</label>
+        <div class="input-wrapper"><input type="number" id="pulse" step="any"><button type="button" class="clear-btn" onclick="clearInput('pulse')">×</button></div>
+      </div>
+
+      <div class="form-group"><label for="oxygen">Oxygen (O₂)</label>
+        <div class="input-wrapper"><input type="number" id="oxygen" step="any"><button type="button" class="clear-btn" onclick="clearInput('oxygen')">×</button></div>
+      </div>
+
+      <div class="form-group"><label for="systolicBP">Systolic BP</label>
+        <div class="input-wrapper"><input type="number" id="systolicBP" step="any"><button type="button" class="clear-btn" onclick="clearInput('systolicBP')">×</button></div>
+      </div>
+
+      <div class="form-group"><label for="diastolicBP">Diastolic BP</label>
+        <div class="input-wrapper"><input type="number" id="diastolicBP" step="any"><button type="button" class="clear-btn" onclick="clearInput('diastolicBP')">×</button></div>
+      </div>
+
+      <div class="form-group"><label for="bloodSugar">Blood Sugar</label>
+        <div class="input-wrapper"><input type="number" id="bloodSugar" step="any"><button type="button" class="clear-btn" onclick="clearInput('bloodSugar')">×</button></div>
+      </div>
+
+      <div class="form-group"><label for="temperature">Temperature (°F)</label>
+        <div class="input-wrapper"><input type="number" id="temperature" step="any"><button type="button" class="clear-btn" onclick="clearInput('temperature')">×</button></div>
+      </div>
+
+      <button type="submit">Submit</button>
+      <button type="button" onclick="resetForm()" class="back-btn">Back</button>
+    </form>
+  </div>
+
+  <script>
+    // Store the fetched patient object (full doc) so we fetch DB only once during "Check"
+    let fetchedPatient = null;
+
+    // helper for clear buttons
+    function setupClearButtons() {
+      const wrappers = document.querySelectorAll('.input-wrapper');
+      wrappers.forEach(wrapper => {
+        const input = wrapper.querySelector('input');
+        const clearBtn = wrapper.querySelector('.clear-btn');
+
+        if (!input || !clearBtn) return;
+
+        if (input.readOnly) {
+          clearBtn.style.display = 'none';
+          return;
+        }
+
+        // initial
+        toggleClear(input, clearBtn);
+
+        input.addEventListener('input', () => toggleClear(input, clearBtn));
+      });
+
+      function toggleClear(input, btn) {
+        if (input.value !== '' && input.value !== null && input.value !== undefined) {
+          btn.classList.add('show');
+        } else {
+          btn.classList.remove('show');
+        }
+      }
+    }
+
+    function clearInput(fieldId) {
+      const input = document.getElementById(fieldId);
+      if (!input) return;
+      input.value = '';
+      const wrapper = input.parentElement;
+      const clearBtn = wrapper ? wrapper.querySelector('.clear-btn') : null;
+      if (clearBtn) clearBtn.classList.remove('show');
+      input.focus();
+    }
+
+    async function checkPatient() {
+      const name = document.getElementById('lookupName').value.trim();
+      const phoneNumber = document.getElementById('lookupPhone').value.trim();
+
+      if (!name || !phoneNumber) {
+        alert('Please enter both name and phone number');
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/check-patient', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, phoneNumber })
+        });
+        const result = await response.json();
+
+        // Show form and hide lookup
+        document.getElementById('lookupSection').style.display = 'none';
+        document.getElementById('patientForm').style.display = 'block';
+
+        // initialize form fields common ones
+        document.getElementById('name').value = name;
+        document.getElementById('phoneNumber').value = phoneNumber;
+
+        if (result.exists && result.patient) {
+          // store patient (full doc) locally to avoid further fetches
+          fetchedPatient = result.patient;
+          document.getElementById('patientId').value = fetchedPatient._id || fetchedPatient.id || '';
+          document.getElementById('isNew').value = 'false';
+
+          // Use only the FIRST chart entry to fill the inputs (latest)
+          const latest = (Array.isArray(fetchedPatient.chart) && fetchedPatient.chart.length > 0)
+            ? fetchedPatient.chart[0]
+            : null;
+
+          document.getElementById('age').value = fetchedPatient.age || '';
+          document.getElementById('weight').value = latest ? latest.weight || '' : '';
+          document.getElementById('height').value = latest ? latest.height || '' : '';
+          document.getElementById('pulse').value = latest ? latest.pulse || '' : '';
+          document.getElementById('oxygen').value = latest ? latest.oxygen || '' : '';
+          document.getElementById('systolicBP').value = latest ? latest.systolicBP || '' : '';
+          document.getElementById('diastolicBP').value = latest ? latest.diastolicBP || '' : '';
+          document.getElementById('bloodSugar').value = latest ? latest.bloodSugar || '' : '';
+          document.getElementById('temperature').value = latest ? latest.temperature || '' : '';
+        } else {
+          // New patient
+          fetchedPatient = null;
+          document.getElementById('patientId').value = '';
+          document.getElementById('isNew').value = 'true';
+
+          // clear fields
+          ['age','weight','height','pulse','oxygen','systolicBP','diastolicBP','bloodSugar','temperature']
+            .forEach(id => document.getElementById(id).value = '');
+        }
+
+        setupClearButtons();
+      } catch (err) {
+        console.error('Error checking patient:', err);
+        alert('Error checking patient data');
+      }
+    }
+
+    function resetForm() {
+      // Reset UI only
+      document.getElementById('lookupSection').style.display = 'block';
+      document.getElementById('patientForm').style.display = 'none';
+      document.getElementById('lookupName').value = '';
+      document.getElementById('lookupPhone').value = '';
+      fetchedPatient = null;
+
+      document.querySelectorAll('.clear-btn').forEach(btn => btn.classList.remove('show'));
+    }
+
+    // Handle form submit: no database writes here. We build full chart array locally using fetchedPatient (if any),
+    // push new visit at front, and send entire patient-like object to server to add to in-memory queue.
+    document.getElementById('patientForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      // Build new chart entry from fields
+      const height = parseFloat(document.getElementById('height').value) || 0;
+      const weight = parseFloat(document.getElementById('weight').value) || 0;
+      const pulse = parseFloat(document.getElementById('pulse').value) || 0;
+      const oxygen = parseFloat(document.getElementById('oxygen').value) || 0;
+      const systolicBP = parseFloat(document.getElementById('systolicBP').value) || 0;
+      const diastolicBP = parseFloat(document.getElementById('diastolicBP').value) || 0;
+      const bloodSugar = parseFloat(document.getElementById('bloodSugar').value) || 0;
+      const temperature = parseFloat(document.getElementById('temperature').value) || 0;
+      const age = parseFloat(document.getElementById('age').value) || 0;
+
+      // Compute BMI and class here (simple same formula as server)
+      function calcBMI(weight, height) {
+        if (!weight || !height) return { bmi: 0, class: 'No Data' };
+        const bmi = (weight * 10000) / (height * height);
+        let classification = '';
+        if (bmi < 18.5) classification = 'Underweight';
+        else if (bmi >= 18.5 && bmi < 25) classification = 'Healthy';
+        else if (bmi >= 25 && bmi < 30) classification = 'Overweight';
+        else classification = 'Obese';
+        return { bmi: parseFloat(bmi.toFixed(2)), class: classification };
+      }
+
+      const bmiObj = calcBMI(weight, height);
+
+      const newEntry = {
+        height,
+        weight,
+        bmi: bmiObj.bmi,
+        class: bmiObj.class,
+        pulse,
+        oxygen,
+        systolicBP,
+        diastolicBP,
+        bloodSugar,
+        temperature,
+        lastVisited: new Date()
+      };
+
+      // Build full chart array: put new entry at front, then append fetchedPatient.chart (if any)
+      let newChart = [];
+      if (Array.isArray(fetchedPatient?.chart) && fetchedPatient.chart.length > 0) {
+        // prepend new visit to existing chart
+        newChart = [newEntry, ...fetchedPatient.chart];
+      } else {
+        // no previous visits
+        newChart = [newEntry];
+      }
+
+      // Build patient-like object to send to server (server will simply push into in-memory queue)
+      const patientPayload = {
+        id: fetchedPatient?._id || document.getElementById('patientId').value || Date.now(),
+        name: document.getElementById('name').value || document.getElementById('lookupName').value,
+        phoneNumber: document.getElementById('phoneNumber').value || document.getElementById('lookupPhone').value,
+        age,
+        chart: newChart,
+        isNew: (document.getElementById('isNew').value === 'true')
+      };
+
+      try {
+        const resp = await fetch('/api/patient', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patientPayload)
+        });
+        const result = await resp.json();
+        if (result.success) {
+          // show success, reset UI
+          document.getElementById('successMessage').classList.add('show');
+          setTimeout(() => {
+            document.getElementById('successMessage').classList.remove('show');
+            resetForm();
+          }, 2200);
+        } else {
+          alert('Failed to add to queue');
+        }
+      } catch (err) {
+        console.error('Error submitting patient:', err);
+        alert('Error submitting patient data');
+      }
+    });
+
+    // init clear buttons on load
+    setupClearButtons();
+  </script>
+</body>
+</html>
